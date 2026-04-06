@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Lucky 9 Casino</title>
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<style>
+body{background:#0b3d0b;font-family:Arial;color:white;text-align:center;}
+.container{width:720px;margin:auto;margin-top:40px;background:#145214;padding:30px;border-radius:15px;}
+button{padding:12px 30px;font-size:18px;background:gold;border:none;border-radius:8px;margin:10px;}
+.cards img{width:90px;margin:6px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🎰 Lucky 9 Casino</h1>
+
+<input id="room" placeholder="Room name"><br><br>
+<button onclick="createRoom()">Create Room</button>
+<button onclick="join()">Join Room</button>
+
+<h2 id="status"></h2>
+
+<hr>
+
+<div id="gameUI" style="display:none;">
+<h2>Player 1</h2>
+<div id="p1Cards" class="cards"></div>
+
+<h2>Player 2</h2>
+<div id="p2Cards" class="cards"></div>
+
+<button onclick="startGame()">Start</button>
+<button onclick="hit()">Hit</button>
+<button onclick="fight()">Fight</button>
+<button onclick="playAgain()">Play Again</button>
+<button onclick="goHome()">Return</button>
+
+<h2 id="winner"></h2>
+</div>
+
+</div>
+
+<script>
+var socket = io();
+var room="";
+
+function createRoom(){
+    room=document.getElementById("room").value;
+    socket.emit("create_room",{room:room});
+}
+
+function join(){
+    room=document.getElementById("room").value;
+    socket.emit("join",{room:room});
+}
+
+socket.on("created",()=>{document.getElementById("status").innerHTML="Room Created!"});
+socket.on("exists",()=>{document.getElementById("status").innerHTML="Room Exists!"});
+socket.on("no_room",()=>{document.getElementById("status").innerHTML="Room Not Found"});
+socket.on("full",()=>{document.getElementById("status").innerHTML="Room Full"});
+
+socket.on("start",()=>{
+    document.getElementById("status").innerHTML="Game Started";
+    document.getElementById("gameUI").style.display="block";
+});
+
+function startGame(){socket.emit("start_game",{room:room});}
+function hit(){socket.emit("hit",{room:room});}
+function fight(){socket.emit("fight",{room:room});}
+
+function playAgain(){
+    socket.emit("start_game",{room:room});
+    document.getElementById("winner").innerHTML="";
+}
+
+function goHome(){
+    location.reload();
+}
+
+socket.on("update_cards",function(data){
+    let back="https://deckofcardsapi.com/static/img/back.png";
+    let p1="",p2="";
+    for(let i=0;i<data.players.p1.count;i++){p1+="<img src='"+back+"'>";}
+    for(let i=0;i<data.players.p2.count;i++){p2+="<img src='"+back+"'>";}
+    document.getElementById("p1Cards").innerHTML=p1;
+    document.getElementById("p2Cards").innerHTML=p2;
+});
+
+socket.on("reveal",function(data){
+    function img(c){return "https://deckofcardsapi.com/static/img/"+c.code+".png";}
+    let p1="",p2="";
+    data.p1_cards.forEach(c=>{p1+="<img src='"+img(c)+"'>";});
+    data.p2_cards.forEach(c=>{p2+="<img src='"+img(c)+"'>";});
+    document.getElementById("p1Cards").innerHTML=p1;
+    document.getElementById("p2Cards").innerHTML=p2;
+    document.getElementById("winner").innerHTML=data.winner;
+});
+</script>
+
+</body>
+</html>
